@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<PluginData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="GitHubPlugin">
+  <Id>BuildTools</Id>
+  <FriendlyName>BuildTools</FriendlyName>
+  <Runtimes>CoreCLR</Runtimes>
+  <Tooltip>Offline Creative building tools.</Tooltip>
+  <SourceDirectories><Directory>ClientPlugin</Directory></SourceDirectories>
+</PluginData>
