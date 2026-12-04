@@ -144,17 +144,25 @@ internal static class Circle
             PositionAndOrientation = MyPositionAndOrientation.Default,
             CubeBlocks = new List<MyObjectBuilder_CubeBlock>(cells.Count * height)
         };
+        var centerPaint = Color.Red.ColorToHSV();
+        centerPaint.Y -= MyColorPickerConstants.SATURATION_DELTA;
+        centerPaint.Z += MyColorPickerConstants.VALUE_COLORIZE_DELTA - MyColorPickerConstants.VALUE_DELTA;
+
         for (var y = 0; y < height; y++)
         foreach (var (cell, shape) in cells)
         {
-            grid.CubeBlocks.Add(new MyObjectBuilder_CubeBlock
+            var block = new MyObjectBuilder_CubeBlock
             {
                 SubtypeName = shape.Definition.Id.SubtypeName,
                 Min = cell + new Vector3I(0, y, 0),
                 BlockOrientation = shape.Orientation,
                 BuildPercent = 1,
                 IntegrityPercent = 1
-            });
+            };
+            if (thickness == 0 && cell == Vector3I.Zero)
+                block.ColorMaskHSV = centerPaint;
+
+            grid.CubeBlocks.Add(block);
         }
 
         distance = Math.Max(5, (radius + 2) * MyDefinitionManager.Static.GetCubeSize(size));
