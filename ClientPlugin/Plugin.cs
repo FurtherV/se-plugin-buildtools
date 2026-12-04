@@ -16,6 +16,8 @@ namespace BuildTools;
 
 public sealed class Plugin : IPlugin
 {
+    private const string PluginName = "BuildTools";
+
     private Harmony harmony;
     private static MySession previewSession;
     private static MyGridClipboard previewClipboard;
@@ -26,7 +28,7 @@ public sealed class Plugin : IPlugin
         if (Sync.IsDedicated)
             return;
 
-        harmony = new Harmony("BuildTools");
+        harmony = new Harmony(PluginName);
         harmony.PatchAll(typeof(Plugin).Assembly);
         MyAPIUtilities.Static.MessageEntered += OnMessage;
     }
@@ -60,14 +62,14 @@ public sealed class Plugin : IPlugin
 
         sendToOthers = false;
         var session = MySession.Static;
-        MySandboxGame.Static.Invoke(() => Execute(session, args), "BuildTools");
+        MySandboxGame.Static.Invoke(() => Execute(session, args), PluginName);
     }
 
     private static void Execute(MySession session, string[] args)
     {
         if (!Allowed(session))
         {
-            Notify(EnglishText.OfflineCreativeRequired);
+            Reply(EnglishText.OfflineCreativeRequired);
             return;
         }
 
@@ -102,18 +104,20 @@ public sealed class Plugin : IPlugin
                     break;
 
                 case "convert" when args.Length == 3 && args[2].ToLowerInvariant() is "light" or "heavy":
-                    Notify(ArmorConversion.ConvertTarget(args[2].Equals("heavy", StringComparison.OrdinalIgnoreCase)));
+                    Reply(ArmorConversion.ConvertTarget(args[2].Equals("heavy", StringComparison.OrdinalIgnoreCase)));
                     break;
 
                 default:
-                    Notify(EnglishText.CommandHelp);
+                    Reply(EnglishText.CircleUsage);
+                    Reply(EnglishText.ConvertUsage);
+                    Reply(EnglishText.ShapeHelp);
                     break;
             }
         }
         catch (Exception error)
         {
             MyLog.Default.WriteLine($"BuildTools: {error}");
-            Notify(error.Message);
+            Reply(error.Message);
         }
     }
 
@@ -131,7 +135,7 @@ public sealed class Plugin : IPlugin
         previewSession = null;
     }
 
-    private static void Notify(string message) => MyAPIGateway.Utilities?.ShowNotification(message, 6000);
+    private static void Reply(string message) => MyAPIGateway.Utilities?.ShowMessage(PluginName, message);
 
     [HarmonyPatch(typeof(MyGridClipboard), "PasteGridInternal")]
     private static class PasteGuard

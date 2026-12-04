@@ -6,7 +6,8 @@ internal static class EnglishText
 {
     public const string OfflineCreativeRequired = "Use BuildTools in an offline Creative world.";
     public const string CopyPasteRequired = "Creative copy and paste must be available.";
-    public const string CommandHelp = "/bt circle <radius> [height] [thickness|filled] [large|small]   /bt convert <light|heavy>. Shapes: sphere, box, cyl, ellipsoid, torus, pyramid. Enter a shape command for its usage.";
+    public const string ConvertUsage = "Usage: /bt convert <light|heavy>";
+    public const string ShapeHelp = "Shapes: sphere, box, cyl, ellipsoid, torus, pyramid. Enter /bt <shape> for its usage.";
 
     public const string CircleUsage = "Usage: /bt circle <radius> [height] [thickness|filled] [large|small]";
     public const string Radius = "Radius";
