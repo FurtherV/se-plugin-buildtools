@@ -91,6 +91,10 @@ public sealed class Plugin : IPlugin
                     MyClipboardComponent.Static.Paste();
                     break;
 
+                case "convert" when args.Length == 3 && args[2].ToLowerInvariant() is "light" or "heavy":
+                    Notify(ArmorConversion.ConvertTarget(args[2].Equals("heavy", StringComparison.OrdinalIgnoreCase)));
+                    break;
+
                 default:
                     Notify(EnglishText.CommandHelp);
                     break;

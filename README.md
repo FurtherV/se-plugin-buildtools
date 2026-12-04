@@ -22,3 +22,7 @@ Use your local paths. With Pulsar configured, build again and enable BuildTools 
 - `/bt` shows usage.
 - `/bt circle <radius> [height] [thickness|filled] [large|small]` opens the creative paste preview. Dimensions are in blocks. Defaults are one layer, filled, and large grid.
 - `/bt circle 12 5 filled` makes a five-layer disk. `/bt circle 12 5 2` makes a five-layer ring two blocks thick.
+- `/bt convert light|heavy` converts paired vanilla armor on the grid under the crosshair within 200 m. Save first if you need to undo.
+
+Armor replacement and pair data are adapted from se-sections. See LICENSE.
+
