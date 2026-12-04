@@ -33,7 +33,7 @@ Each command opens the vanilla paste preview. Dimensions are full sizes in block
 
 | Command | Required dimensions |
 | --- | --- |
-| `/bt sphere` | `<diameter>` |
+| `/bt sphere` | `<x> <y> <z>` or `<diameter>` |
 | `/bt box` | `<x> <y> <z>` |
 | `/bt cyl` or `/bt cylinder` | `<x> <y> <z>`, with the cylinder along Z |
 | `/bt ellipsoid` | `<x> <y> <z>` |

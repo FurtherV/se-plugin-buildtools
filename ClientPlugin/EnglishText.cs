@@ -22,7 +22,7 @@ internal static class EnglishText
     public const string PositiveWholeNumber = "{0} must be a positive whole number.";
 
     public const string ShapeUsage = "Usage: /bt {0} {1} [wall|filled] [large|small]";
-    public const string DiameterArgument = "<diameter>";
+    public const string SphereArguments = "<x> <y> <z> or <diameter>";
     public const string AxisArguments = "<x> <y> <z>";
     public const string TorusArguments = "<x> <y> <z> <tube>";
     public const string Dimension = "Each dimension";

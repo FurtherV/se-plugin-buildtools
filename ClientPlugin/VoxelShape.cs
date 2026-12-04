@@ -14,13 +14,18 @@ internal static class VoxelShape
 
     public static MyObjectBuilder_CubeGrid Create(string command, string[] args, out float distance)
     {
-        var required = command == "sphere" ? 1 : command == "torus" ? 4 : 3;
+        // A three-axis sphere ends its dimensions with a numeric Z. The diameter
+        // form can only have a grid-size token in that position.
+        var diameterOnly = command == "sphere" && (args.Length < 5
+            || args[4].Equals("large", StringComparison.OrdinalIgnoreCase)
+            || args[4].Equals("small", StringComparison.OrdinalIgnoreCase));
+        var required = diameterOnly ? 1 : command == "torus" ? 4 : 3;
         var end = 2 + required;
         if (args.Length < end || args.Length > end + 2)
         {
             var dimensions = command switch
             {
-                "sphere" => EnglishText.DiameterArgument,
+                "sphere" => EnglishText.SphereArguments,
                 "torus" => EnglishText.TorusArguments,
                 _ => EnglishText.AxisArguments
             };
@@ -28,8 +33,8 @@ internal static class VoxelShape
         }
 
         var width = Dimension(args[2]);
-        var height = command == "sphere" ? width : Dimension(args[3]);
-        var depth = command == "sphere" ? width : Dimension(args[4]);
+        var height = diameterOnly ? width : Dimension(args[3]);
+        var depth = diameterOnly ? width : Dimension(args[4]);
         var tube = command == "torus" ? Positive(args[5], EnglishText.TubeWidth) : 0;
         var wall = args.Length > end && !args[end].Equals("filled", StringComparison.OrdinalIgnoreCase)
             ? Positive(args[end], EnglishText.WallThickness) : 0;
