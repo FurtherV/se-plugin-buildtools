@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
 using VRage;
@@ -17,7 +16,6 @@ internal static class Circle
         [Vector3I.Right, Vector3I.Left, Vector3I.Forward, Vector3I.Backward];
 
     private sealed record Shape(int Id, MyCubeBlockDefinition Definition, MyBlockOrientation Orientation, ulong Mask);
-    private sealed record Cut(Vector3I Cell, Shape Shape, Vector3I Other, Shape Tip, int Gain);
 
     public static MyObjectBuilder_CubeGrid Create(string[] args, out float distance)
     {
@@ -49,49 +47,10 @@ internal static class Circle
         var slopeTip = Definition(prefix + "Slope2Tip");
         var cubeShape = new Shape(0, cube, new MyBlockOrientation(Base6Directions.Direction.Forward,
             Base6Directions.Direction.Up), ulong.MaxValue);
+        var outer = FitOutline(radius);
+        var inner = thickness == 0 ? default : FitOutline(radius - thickness);
         var cells = new Dictionary<Vector3I, Shape>();
-        var boundary = new Dictionary<Vector3I, ulong>();
-        var inner = thickness == 0 ? 0 : radius - thickness;
-        double outerSquared = (double)radius * radius;
-        double innerSquared = (double)inner * inner;
-
-        if (Math.PI * (outerSquared - innerSquared) > BlockLimit / height)
-            throw new ArgumentException(EnglishText.Format(EnglishText.BlockLimit, BlockLimit));
-
-        for (var x = -radius; x <= radius; x++)
-        {
-            var nearX = Math.Max(0, Math.Abs(x) - 0.5);
-            var extent = (int)Math.Min(radius, Math.Sqrt(outerSquared - nearX * nearX) + 0.5);
-            for (var z = -extent; z <= extent; z++)
-            {
-                var nearZ = Math.Max(0, Math.Abs(z) - 0.5);
-                var farX = Math.Abs(x) + 0.5;
-                var farZ = Math.Abs(z) + 0.5;
-                if (z <= 0 && farX * farX + farZ * farZ <= innerSquared)
-                {
-                    z = (int)Math.Sqrt(innerSquared - farX * farX) - 1;
-                    continue;
-                }
-                var near = nearX * nearX + nearZ * nearZ;
-                var far = farX * farX + farZ * farZ;
-                if (near >= outerSquared || far <= innerSquared)
-                    continue;
-
-                var cell = new Vector3I(x, 0, z);
-                cells.Add(cell, cubeShape);
-                if (cells.Count > BlockLimit / height)
-                    throw new ArgumentException(EnglishText.Format(EnglishText.BlockLimit, BlockLimit));
-
-                if (far > outerSquared || near < innerSquared)
-                    boundary.Add(cell, Sample((dx, dz) =>
-                    {
-                        var squared = (x + dx) * (x + dx) + (z + dz) * (z + dz);
-                        return squared <= outerSquared && squared >= innerSquared;
-                    }));
-            }
-        }
-
-        var cuts = new List<Cut>();
+        var shapes = new Dictionary<ulong, Shape> { [cubeShape.Mask] = cubeShape };
         var contacts = new Dictionary<(int, int, Vector3I), bool>();
         var shapeId = 0;
         foreach (var forward in Neighbors)
@@ -107,81 +66,75 @@ internal static class Circle
                     Along(x, z, up) + 0.5 <= offset + rise * (Along(x, z, forward) + 0.5)));
 
             var single = Wedge(slope, 1, 0);
+            if (height == 1 || Connected(single, single, Vector3I.Up, contacts))
+                // A 1:1 wedge can have the same footprint in two orientations.
+                shapes.TryAdd(single.Mask, single);
+
             var wideBase = Wedge(slopeBase, 0.5, 0.5);
             var tip = Wedge(slopeTip, 0.5, 0);
-            var singleAllowed = height == 1 || Connected(single, single, Vector3I.Up, contacts);
-            var pairAllowed = Connected(wideBase, tip, -forward, contacts) && (height == 1 ||
-                (Connected(wideBase, wideBase, Vector3I.Up, contacts) && Connected(tip, tip, Vector3I.Up, contacts)));
-
-            foreach (var (cell, mask) in boundary)
+            if (Connected(wideBase, tip, -forward, contacts) && (height == 1 ||
+                (Connected(wideBase, wideBase, Vector3I.Up, contacts) && Connected(tip, tip, Vector3I.Up, contacts))))
             {
-                var gain = Gain(mask, single.Mask);
-                if (singleAllowed && gain > 0)
-                    cuts.Add(new Cut(cell, single, default, null, gain));
+                shapes.Add(wideBase.Mask, wideBase);
+                shapes.Add(tip.Mask, tip);
+            }
+        }
 
-                var other = cell - forward;
-                if (pairAllowed && cells.ContainsKey(other))
+        for (var x = -radius; x <= radius; x++)
+        {
+            var nearX = Math.Max(0, Math.Abs(x) - 0.5);
+            var farX = Math.Abs(x) + 0.5;
+            var extent = (int)Math.Ceiling(outer.ExtentAt(nearX) - 0.5);
+            var hole = (int)Math.Floor(inner.ExtentAt(farX) - 0.5);
+            for (var z = -extent; z <= extent; z++)
+            {
+                if (hole >= 0 && z == -hole)
                 {
-                    gain = Gain(mask, wideBase.Mask) + Gain(boundary.GetValueOrDefault(other, ulong.MaxValue), tip.Mask);
-                    if (gain > 0)
-                        cuts.Add(new Cut(cell, wideBase, other, tip, gain));
+                    z = hole;
+                    continue;
                 }
 
-                // A base can sit just inside the boundary while its tip follows the curve.
-                var baseCell = cell + forward;
-                if (pairAllowed && cells.ContainsKey(baseCell) && !boundary.ContainsKey(baseCell))
-                {
-                    gain = Gain(ulong.MaxValue, wideBase.Mask) + Gain(mask, tip.Mask);
-                    if (gain > 0)
-                        cuts.Add(new Cut(baseCell, wideBase, cell, tip, gain));
-                }
+                var nearZ = Math.Max(0, Math.Abs(z) - 0.5);
+                var farZ = Math.Abs(z) + 0.5;
+                var outerMask = outer.Contains(farX, farZ) ? ulong.MaxValue
+                    : Sample((dx, dz) => outer.Contains(x + dx, z + dz));
+                if (outerMask == 0)
+                    continue;
+
+                var innerMask = inner.Contains(nearX, nearZ)
+                    ? Sample((dx, dz) => inner.Contains(x + dx, z + dz)) : 0;
+                var mask = outerMask & ~innerMask;
+                if (mask == 0 && outerMask == ulong.MaxValue)
+                    continue;
+
+                // If both contours cross one cell, preserve the outer facet.
+                var shape = shapes.GetValueOrDefault(mask) ?? shapes.GetValueOrDefault(outerMask) ?? cubeShape;
+                cells.Add(new Vector3I(x, 0, z), shape);
+                if (cells.Count > BlockLimit / height)
+                    throw new ArgumentException(EnglishText.Format(EnglishText.BlockLimit, BlockLimit));
             }
         }
 
         var seen = new HashSet<Vector3I>();
         var pending = new Queue<Vector3I>();
-        bool IsConnected()
+        var start = cells.Keys.First();
+        seen.Add(start);
+        pending.Enqueue(start);
+        while (pending.TryDequeue(out var cell))
         {
-            seen.Clear();
-            pending.Clear();
-            var start = cells.Keys.First();
-            seen.Add(start);
-            pending.Enqueue(start);
-            while (pending.TryDequeue(out var cell))
+            foreach (var step in Neighbors)
             {
-                foreach (var step in Neighbors)
+                var next = cell + step;
+                if (cells.TryGetValue(next, out var neighbor) && !seen.Contains(next)
+                    && Connected(cells[cell], neighbor, step, contacts))
                 {
-                    var next = cell + step;
-                    if (cells.TryGetValue(next, out var neighbor) && !seen.Contains(next)
-                        && Connected(cells[cell], neighbor, step, contacts))
-                    {
-                        seen.Add(next);
-                        pending.Enqueue(next);
-                    }
+                    seen.Add(next);
+                    pending.Enqueue(next);
                 }
             }
-
-            return seen.Count == cells.Count;
         }
 
-        foreach (var cut in cuts.OrderByDescending(cut => cut.Gain).ThenBy(cut => cut.Cell.X)
-                     .ThenBy(cut => cut.Cell.Z).ThenBy(cut => cut.Shape.Id))
-        {
-            if (cells[cut.Cell] != cubeShape || (cut.Tip != null && cells[cut.Other] != cubeShape))
-                continue;
-
-            cells[cut.Cell] = cut.Shape;
-            if (cut.Tip != null)
-                cells[cut.Other] = cut.Tip;
-            if (IsConnected())
-                continue;
-
-            cells[cut.Cell] = cubeShape;
-            if (cut.Tip != null)
-                cells[cut.Other] = cubeShape;
-        }
-
-        if (!IsConnected())
+        if (seen.Count != cells.Count)
             throw new InvalidOperationException(EnglishText.DisconnectedCircle);
 
         var grid = new MyObjectBuilder_CubeGrid
@@ -220,21 +173,67 @@ internal static class Circle
         int.TryParse(value, out var number) && number > 0
             ? number : throw new ArgumentException(EnglishText.Format(EnglishText.PositiveWholeNumber, name));
 
+    // One convex octant uses a flat cap, complete 2:1 slopes and then 1:1 slopes.
+    // The turns land on cell corners. Reflection supplies the other seven octants.
+    private readonly record struct Outline(double Cap, double Shallow, double Diagonal)
+    {
+        public bool Contains(double x, double z)
+        {
+            var low = Math.Min(Math.Abs(x), Math.Abs(z));
+            var high = Math.Max(Math.Abs(x), Math.Abs(z));
+            return Cap > 0 && high <= Cap && low + 2 * high <= Shallow && low + high <= Diagonal;
+        }
+
+        public double ExtentAt(double x) => Cap == 0 || x > Cap ? -1
+            : Math.Min(Cap, Math.Min(Diagonal - x, Math.Min((Shallow - x) / 2, Shallow - 2 * x)));
+    }
+
+    private static Outline FitOutline(int radius)
+    {
+        var cap = radius + 0.5;
+        var flatTarget = (int)Math.Round(cap * 0.236 - 0.5);
+        var pairTarget = (int)Math.Round(cap * 0.17);
+        var best = default(Outline);
+        var bestError = double.PositiveInfinity;
+        for (var flat = Math.Max(0, flatTarget - 4); flat <= Math.Min(radius, flatTarget + 4); flat++)
+        for (var pairs = Math.Max(0, pairTarget - 4); pairs <= Math.Min((radius - flat) / 3, pairTarget + 4); pairs++)
+        {
+            var turn = flat + 0.5;
+            var outline = new Outline(cap, turn + 2 * cap, turn + cap + pairs);
+            var error = 0.0;
+            for (var i = 0; i <= 16; i++)
+            {
+                var angle = i * Math.PI / 64;
+                var x = Math.Sin(angle);
+                var z = Math.Cos(angle);
+                var reach = Math.Min(outline.Cap / z, Math.Min(outline.Shallow / (x + 2 * z),
+                    outline.Diagonal / (x + z)));
+                var delta = reach - cap;
+                error += delta * delta;
+            }
+
+            if (error < bestError)
+            {
+                best = outline;
+                bestError = error;
+            }
+        }
+
+        return best;
+    }
+
     private static ulong Sample(Func<double, double, bool> contains)
     {
         ulong mask = 0;
         for (var z = 0; z < 8; z++)
         for (var x = 0; x < 8; x++)
         {
-            if (contains((x + 0.5) / 8 - 0.5, (z + 0.5) / 8 - 0.5))
+            if (contains((x + 0.5) / 8 - 0.5 + 0.001, (z + 0.5) / 8 - 0.5))
                 mask |= 1UL << (z * 8 + x);
         }
 
         return mask;
     }
-
-    private static int Gain(ulong desired, ulong candidate) =>
-        BitOperations.PopCount(~desired) - BitOperations.PopCount(desired ^ candidate);
 
     private static bool Connected(Shape a, Shape b, Vector3I step, Dictionary<(int, int, Vector3I), bool> cache)
     {
