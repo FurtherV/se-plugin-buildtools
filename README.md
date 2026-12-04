@@ -24,8 +24,6 @@ Use your local paths. With Pulsar configured, build again and enable BuildTools 
 - `/bt circle 12 5 filled` makes a five-layer disk. `/bt circle 12 5 2` makes a five-layer ring two blocks thick.
 - `/bt convert light|heavy` converts paired vanilla armor on the grid under the crosshair within 200 m. Save first if you need to undo.
 
-Armor replacement and pair data are adapted from se-sections. See LICENSE.
-
 
 ## Drydock shapes
 
@@ -43,3 +41,10 @@ Each command opens the vanilla paste preview. Dimensions are full sizes in block
 For example, `/bt sphere 21 1 small` creates a one-block shell on small grid. A filled torus has a solid tube around the central hole. A wall thickness hollows the tube.
 
 These shapes use full light armor cubes. Each axis is limited to 160 blocks, with a maximum of 50,000 placed blocks per shape.
+
+## License and credits
+
+BuildTools is licensed under [MIT License](LICENSE).
+
+- Drydock's blueprint composer was the reference for the voxel shapes and their dimensions and wall behavior. Drydock is licensed under GPL-3.0-or-later.
+- Armor replacement and pair data are adapted from Viktor Ferenczi's se-sections. See the [original MIT notice](LICENSE).
