@@ -26,3 +26,20 @@ Use your local paths. With Pulsar configured, build again and enable BuildTools 
 
 Armor replacement and pair data are adapted from se-sections. See LICENSE.
 
+
+## Drydock shapes
+
+Each command opens the vanilla paste preview. Dimensions are full sizes in blocks. Append a positive wall thickness for a closed shell, or use `filled` for a solid shape. The default is filled large grid. Append `small` after the wall thickness or `filled` to use small grid.
+
+| Command | Required dimensions |
+| --- | --- |
+| `/bt sphere` | `<diameter>` |
+| `/bt box` | `<x> <y> <z>` |
+| `/bt cyl` or `/bt cylinder` | `<x> <y> <z>`, with the cylinder along Z |
+| `/bt ellipsoid` | `<x> <y> <z>` |
+| `/bt torus` | `<x> <y> <z> <tube>`, with X/Z outer diameters, Y height, and horizontal tube width |
+| `/bt pyramid` | `<x> <y> <z>`, with the base at −Y |
+
+For example, `/bt sphere 21 1 small` creates a one-block shell on small grid. A filled torus has a solid tube around the central hole. A wall thickness hollows the tube.
+
+These shapes use full light armor cubes. Each axis is limited to 160 blocks, with a maximum of 50,000 placed blocks per shape.

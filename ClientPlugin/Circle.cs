@@ -12,7 +12,7 @@ namespace BuildTools;
 
 internal static class Circle
 {
-    private const int BlockLimit = 50_000;
+    internal const int BlockLimit = 50_000;
     private static readonly Vector3I[] Neighbors =
         [Vector3I.Right, Vector3I.Left, Vector3I.Forward, Vector3I.Backward];
 
@@ -252,5 +252,3 @@ internal static class Circle
         return connected;
     }
 }
-
-

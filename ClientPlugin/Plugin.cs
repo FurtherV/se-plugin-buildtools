@@ -73,13 +73,23 @@ public sealed class Plugin : IPlugin
 
         try
         {
-            switch (args.Length > 1 ? args[1].ToLowerInvariant() : "help")
+            var command = args.Length > 1 ? args[1].ToLowerInvariant() : "help";
+            switch (command)
             {
                 case "circle":
+                case "sphere":
+                case "box":
+                case "cyl":
+                case "cylinder":
+                case "ellipsoid":
+                case "torus":
+                case "pyramid":
                     if (!session.IsCopyPastingEnabled || MyClipboardComponent.Static == null)
                         throw new InvalidOperationException(EnglishText.CopyPasteRequired);
 
-                    var grid = Circle.Create(args, out var distance);
+                    var grid = command == "circle"
+                        ? Circle.Create(args, out var distance)
+                        : VoxelShape.Create(command == "cylinder" ? "cyl" : command, args, out distance);
                     if (!Allowed(session))
                         return;
                     MyClipboardComponent.Static.DeactivateCopyPaste();
@@ -137,5 +147,3 @@ public sealed class Plugin : IPlugin
         }
     }
 }
-
-
